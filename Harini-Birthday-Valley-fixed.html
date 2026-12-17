@@ -37,8 +37,10 @@
       <a class="nav-pill is-active" id="tab-home" href="#birthday-ui" data-section="birthday-ui" role="tab" aria-selected="true" aria-controls="birthday-ui" tabindex="0">Home</a>
       <a class="nav-pill" id="tab-teju" href="#person-teju" data-section="person-teju" role="tab" aria-selected="false" aria-controls="person-teju" tabindex="-1">Teju</a>
       <a class="nav-pill" id="tab-nivi" href="#person-nivi" data-section="person-nivi" role="tab" aria-selected="false" aria-controls="person-nivi" tabindex="-1">Nivi</a>
+      <a class="nav-pill nav-pill-surprise" id="tab-surprise" href="#surprise" data-section="surprise" role="tab" aria-selected="false" aria-controls="surprise" tabindex="-1" hidden>Surprise</a>
     </div>
   </nav>
+  <span class="sr-only" id="surprise-status" aria-live="polite"></span>
 
   <main id="main-content">
     <section id="birthday-ui" class="birthday-ui is-active-tab" role="tabpanel" aria-labelledby="tab-home">
@@ -54,6 +56,14 @@
     <div class="scroll-sections" id="scroll-sections">
       <div id="chapter-content">
         <div id="people-sections"></div>
+        <section id="surprise" class="story-section surprise-section" role="tabpanel" aria-labelledby="tab-surprise">
+          <div class="surprise-stage">
+            <a class="drive-link-btn" id="surprise-drive-link" href="https://drive.google.com/file/d/1GoO_GxqWY95ogiJ1QHdEx_hsBFGZa6ow/view?usp=drive_link" target="_blank" rel="noopener noreferrer">
+              <span>Open in Google Drive</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+            </a>
+          </div>
+        </section>
       </div>
     </div>
   </main>
@@ -668,8 +678,13 @@
           photoSrc: 'assets/nivi.jpg',
           photoCaption: '',
           photoPosition: 'center 40%',
-          letterSalutation: 'Dear Harini,',
-          letterBody: '',
+          letterSalutation: 'Hiiiii babyyyyy…',
+          letterBody:
+            'Happy birthday to my baby… I LOVE YOU SOOO MUCH BABYYY… YAYYYYY YOU ARE 21 Nowwww… hehehhehe…\n\n' +
+            'i am super proud of you my love… i am always gonna be here cheering for you and i am always gonna be there for you at every point of time… i just want to listen to everything you say and it makes me so happy… i enjoy every second i spend with you…\n\n' +
+            'I used to think that the stars were the most beautiful things in the galaxy. that is, until I saw the way your eyes sparkled when you laughed…. meeting you was the best thing in my life, and choosing to love you was the best decision I\'ve ever made….\n\n' +
+            'I HOPE YOU ARE SMILING YOUR ASS OFF READING THIS AND AM LOOKING AT YOU AND SMILING MY ASS OFF HEHEHEH… you have been the best part of my year and i am soo grateful for you my babyyy… book and flight and come running back to me cuz i misss you sooo much…\n\n' +
+            'Happy birthday babyyyy… Comeee here lemme give you a million kisses… MUAHH ONE FOR YOUR NOSE… MUAH MUAH TWO FOR YOUR CHEEKS.. MUAH MUAH TWO FOR YOUR EYES AND MUAHHHHHHHH FOR YOUR FOREHEAD AND MUAHHHH THAT IS FOR YOUR LIPSSS.. I LOVE YOU SOOO MUCH BABYYYYY',
           letterSignoff: '— Nivi'
         }
       ];
@@ -942,20 +957,61 @@
       });
 
       // === Multi-Tab Navigation Controller ===
-      const TAB_IDS = ['birthday-ui', 'person-teju', 'person-nivi'];
+      const BASE_TAB_IDS = ['birthday-ui', 'person-teju', 'person-nivi'];
+      const SURPRISE_ID = 'surprise';
+      const VISITED_STORAGE_KEY = 'harini-visited-chapters';
       const navLinksContainer = document.getElementById('top-nav-links');
       const navIndicator = document.getElementById('nav-indicator');
       const navPills = Array.from(document.querySelectorAll('.nav-pill'));
+      const surprisePill = document.getElementById('tab-surprise');
+      const surpriseStatus = document.getElementById('surprise-status');
+      const surpriseDriveLink = document.getElementById('surprise-drive-link');
       const scrollSectionsEl = document.getElementById('scroll-sections');
       const tabPanels = Array.from(document.querySelectorAll('#birthday-ui, .story-section'));
+      const visitedChapters = new Set();
+      let surpriseUnlocked = false;
+
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(VISITED_STORAGE_KEY) || '[]');
+        if (Array.isArray(saved)) {
+          saved.forEach((id)=>{
+            if (id === 'person-teju' || id === 'person-nivi') visitedChapters.add(id);
+          });
+        }
+      } catch {}
+
+      function saveVisitedChapters(){
+        try {
+          sessionStorage.setItem(VISITED_STORAGE_KEY, JSON.stringify(Array.from(visitedChapters)));
+        } catch {}
+      }
+
+      function getActiveTabIds(){
+        return surpriseUnlocked ? [...BASE_TAB_IDS, SURPRISE_ID] : BASE_TAB_IDS;
+      }
+
+      function getVisibleNavPills(){
+        return navPills.filter((pill)=>!pill.hidden);
+      }
 
       function updateNavIndicator(activePill){
-        if (!navIndicator || !activePill || !navLinksContainer) return;
+        if (!navIndicator || !activePill || !navLinksContainer || activePill.hidden) return;
         const total = navLinksContainer.scrollWidth || navLinksContainer.offsetWidth;
         const left = activePill.offsetLeft;
         const right = Math.max(0, total - (left + activePill.offsetWidth));
         navIndicator.style.clipPath = `inset(0px ${right}px 0px ${left}px round 999px)`;
         navIndicator.classList.add('is-ready');
+      }
+
+      function unlockSurprise(animate = true){
+        if (surpriseUnlocked || !surprisePill) return;
+        surpriseUnlocked = true;
+        surprisePill.hidden = false;
+        if (animate) {
+          surprisePill.classList.add('is-newly-unlocked');
+          if (surpriseStatus) surpriseStatus.textContent = 'Surprise tab unlocked.';
+          document.dispatchEvent(new CustomEvent('birthday:surpriseunlock', { detail: { pill: surprisePill } }));
+        }
       }
 
       function syncActiveOverflow(){
@@ -966,11 +1022,27 @@
       let lastTabIdx = 0;
 
       function activateTab(id, { updateHash = false, viaKeyboard = false, focusHeading = false } = {}){
-        const targetId = TAB_IDS.includes(id) ? id : 'birthday-ui';
-        const nextIdx = TAB_IDS.indexOf(targetId);
+        if (id === SURPRISE_ID) unlockSurprise(false);
+
+        const isChapter = id === 'person-teju' || id === 'person-nivi';
+        if (isChapter) {
+          visitedChapters.add(id);
+          saveVisitedChapters();
+          if (visitedChapters.has('person-teju') && visitedChapters.has('person-nivi')) {
+            unlockSurprise(true);
+          }
+        }
+
+        const activeIds = getActiveTabIds();
+        const targetId = activeIds.includes(id) ? id : 'birthday-ui';
+        const nextIdx = activeIds.indexOf(targetId);
         const direction = nextIdx >= lastTabIdx ? 1 : -1;
         lastTabIdx = nextIdx;
         document.body.dataset.activeTab = targetId;
+
+        if (targetId === SURPRISE_ID && surprisePill) {
+          surprisePill.classList.remove('is-newly-unlocked');
+        }
 
         let activePanel = null;
         tabPanels.forEach((panel)=>{
@@ -989,6 +1061,9 @@
         });
 
         if (scrollSectionsEl) scrollSectionsEl.scrollTop = 0;
+        if (activePill && navIndicator?.classList.contains('is-ready')) {
+          updateNavIndicator(activePill);
+        }
         syncActiveOverflow();
         document.dispatchEvent(new CustomEvent('birthday:tabchange', { detail: { viaKeyboard, direction } }));
 
@@ -996,7 +1071,11 @@
           if (activePill) updateNavIndicator(activePill);
           syncActiveOverflow();
           if (focusHeading) {
-            activePanel?.querySelector('.section-title')?.focus({ preventScroll: true });
+            if (targetId === SURPRISE_ID) {
+              surpriseDriveLink?.focus({ preventScroll: true });
+            } else {
+              activePanel?.querySelector('.section-title')?.focus({ preventScroll: true });
+            }
           }
         });
 
@@ -1037,10 +1116,11 @@
         const dx = e.changedTouches[0].clientX - touchStartX;
         const dy = e.changedTouches[0].clientY - touchStartY;
         if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-          const curIdx = TAB_IDS.indexOf(document.body.dataset.activeTab || 'birthday-ui');
+          const activeIds = getActiveTabIds();
+          const curIdx = activeIds.indexOf(document.body.dataset.activeTab || 'birthday-ui');
           const stepIdx = curIdx + (dx < 0 ? 1 : -1);
-          if (stepIdx >= 0 && stepIdx < TAB_IDS.length) {
-            activateTab(TAB_IDS[stepIdx], { updateHash: true });
+          if (stepIdx >= 0 && stepIdx < activeIds.length) {
+            activateTab(activeIds[stepIdx], { updateHash: true });
           }
         }
       }, { passive: true });
@@ -1054,16 +1134,17 @@
 
       if (navLinksContainer) {
         navLinksContainer.addEventListener('keydown', (e)=>{
+          const visiblePills = getVisibleNavPills();
           const keyMap = { ArrowRight: 1, ArrowLeft: -1, Home: 'home', End: 'end' };
-          if (!(e.key in keyMap)) return;
-          const currentIdx = navPills.indexOf(document.activeElement);
+          if (!(e.key in keyMap) || !visiblePills.length) return;
+          const currentIdx = visiblePills.indexOf(document.activeElement);
           if (currentIdx === -1) return;
           e.preventDefault();
           let nextIdx = currentIdx;
           if (keyMap[e.key] === 'home') nextIdx = 0;
-          else if (keyMap[e.key] === 'end') nextIdx = navPills.length - 1;
-          else nextIdx = (currentIdx + keyMap[e.key] + navPills.length) % navPills.length;
-          const nextPill = navPills[nextIdx];
+          else if (keyMap[e.key] === 'end') nextIdx = visiblePills.length - 1;
+          else nextIdx = (currentIdx + keyMap[e.key] + visiblePills.length) % visiblePills.length;
+          const nextPill = visiblePills[nextIdx];
           nextPill.focus();
           activateTab(nextPill.dataset.section, { updateHash: true, viaKeyboard: true });
         });
@@ -1071,23 +1152,28 @@
 
       window.addEventListener('hashchange', ()=>{
         const hashId = location.hash.slice(1);
-        if (TAB_IDS.includes(hashId)) activateTab(hashId);
+        if (hashId === SURPRISE_ID) unlockSurprise(false);
+        if (getActiveTabIds().includes(hashId)) activateTab(hashId);
       });
 
       window.addEventListener('resize', ()=>{
-        const activePill = navPills.find((pill)=>pill.classList.contains('is-active'));
+        const activePill = getVisibleNavPills().find((pill)=>pill.classList.contains('is-active'));
         if (activePill) updateNavIndicator(activePill);
         syncActiveOverflow();
       });
 
       document.fonts?.ready.then(()=>{
-        const activePill = navPills.find((pill)=>pill.classList.contains('is-active'));
+        const activePill = getVisibleNavPills().find((pill)=>pill.classList.contains('is-active'));
         if (activePill) updateNavIndicator(activePill);
         syncActiveOverflow();
       });
 
+      if (visitedChapters.has('person-teju') && visitedChapters.has('person-nivi')) {
+        unlockSurprise(false);
+      }
       const initialHash = location.hash.slice(1);
-      activateTab(TAB_IDS.includes(initialHash) ? initialHash : 'birthday-ui');
+      if (initialHash === SURPRISE_ID) unlockSurprise(false);
+      activateTab(getActiveTabIds().includes(initialHash) ? initialHash : 'birthday-ui');
     })();
   </script>
   <script src="birthday-motion/vendor.js" defer></script>
