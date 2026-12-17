@@ -240,9 +240,9 @@
     goBtn.addEventListener('click', () => {
       stopDispersal();
       if (typeof window.__activateBirthdayTab === 'function') {
-        window.__activateBirthdayTab('person-teju', { updateHash: true, focusHeading: true });
+        window.__activateBirthdayTab('person-zubair', { updateHash: true, focusHeading: true });
       } else {
-        document.querySelector('.nav-pill[data-section="person-teju"]')?.click();
+        document.querySelector('.nav-pill[data-section="person-zubair"]')?.click();
       }
     });
   }
