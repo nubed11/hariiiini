@@ -35,6 +35,7 @@
     <div class="top-nav-links" id="top-nav-links" role="tablist">
       <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
       <a class="nav-pill is-active" id="tab-home" href="#birthday-ui" data-section="birthday-ui" role="tab" aria-selected="true" aria-controls="birthday-ui" tabindex="0">Home</a>
+      <a class="nav-pill" id="tab-zubair" href="#person-zubair" data-section="person-zubair" role="tab" aria-selected="false" aria-controls="person-zubair" tabindex="-1">Zubair</a>
       <a class="nav-pill" id="tab-teju" href="#person-teju" data-section="person-teju" role="tab" aria-selected="false" aria-controls="person-teju" tabindex="-1">Teju</a>
       <a class="nav-pill" id="tab-nivi" href="#person-nivi" data-section="person-nivi" role="tab" aria-selected="false" aria-controls="person-nivi" tabindex="-1">Nivi</a>
       <a class="nav-pill nav-pill-surprise" id="tab-surprise" href="#surprise" data-section="surprise" role="tab" aria-selected="false" aria-controls="surprise" tabindex="-1" hidden>Surprise</a>
@@ -663,6 +664,19 @@
       // Birthday photos and letters by person.
       const PEOPLE = [
         {
+          id: 'zubair',
+          name: 'Zubair',
+          photoSrc: 'assets/zubair.jpg',
+          photoCaption: '',
+          photoPosition: 'center 75%',
+          letterSalutation: 'Dear Harini,',
+          letterBody:
+            'Words cannot express how much you mean to me.\n\n' +
+            'From being my first friend in college to being my family, my elder sister, you have made me realise how one person in such a short time become such an important part of someone’s life.\n\n' +
+            'Thank you for sticking by my side and always supporting me and I’ll always be there for you.',
+          letterSignoff: 'Your little brother\nZubair.'
+        },
+        {
           id: 'teju',
           name: 'Teju',
           photoSrc: 'assets/teju.jpg',
@@ -957,7 +971,8 @@
       });
 
       // === Multi-Tab Navigation Controller ===
-      const BASE_TAB_IDS = ['birthday-ui', 'person-teju', 'person-nivi'];
+      const BASE_TAB_IDS = ['birthday-ui', 'person-zubair', 'person-teju', 'person-nivi'];
+      const REQUIRED_CHAPTER_IDS = ['person-zubair', 'person-teju', 'person-nivi'];
       const SURPRISE_ID = 'surprise';
       const VISITED_STORAGE_KEY = 'harini-visited-chapters';
       const navLinksContainer = document.getElementById('top-nav-links');
@@ -975,7 +990,7 @@
         const saved = JSON.parse(sessionStorage.getItem(VISITED_STORAGE_KEY) || '[]');
         if (Array.isArray(saved)) {
           saved.forEach((id)=>{
-            if (id === 'person-teju' || id === 'person-nivi') visitedChapters.add(id);
+            if (REQUIRED_CHAPTER_IDS.includes(id)) visitedChapters.add(id);
           });
         }
       } catch {}
@@ -1024,11 +1039,11 @@
       function activateTab(id, { updateHash = false, viaKeyboard = false, focusHeading = false } = {}){
         if (id === SURPRISE_ID) unlockSurprise(false);
 
-        const isChapter = id === 'person-teju' || id === 'person-nivi';
+        const isChapter = REQUIRED_CHAPTER_IDS.includes(id);
         if (isChapter) {
           visitedChapters.add(id);
           saveVisitedChapters();
-          if (visitedChapters.has('person-teju') && visitedChapters.has('person-nivi')) {
+          if (REQUIRED_CHAPTER_IDS.every((chapterId)=>visitedChapters.has(chapterId))) {
             unlockSurprise(true);
           }
         }
@@ -1168,7 +1183,7 @@
         syncActiveOverflow();
       });
 
-      if (visitedChapters.has('person-teju') && visitedChapters.has('person-nivi')) {
+      if (REQUIRED_CHAPTER_IDS.every((chapterId)=>visitedChapters.has(chapterId))) {
         unlockSurprise(false);
       }
       const initialHash = location.hash.slice(1);
