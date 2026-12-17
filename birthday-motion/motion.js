@@ -319,12 +319,23 @@
         const textTargets = tab.querySelectorAll('.section-header, .panel-letter');
         const frame = tab.querySelector('.keepsake-frame');
         const placedImg = tab.querySelector('.keepsake-frame.has-photo img');
+        const driveBtn = tab.querySelector('.drive-link-btn');
 
-        tl.fromTo(textTargets,
-          { x: direction * 16, opacity: 0 },
-          { x: 0, opacity: 1, duration: 0.34, stagger: 0.04, ease: 'power3.out', clearProps: 'transform,opacity' },
-          0
-        );
+        if (textTargets.length) {
+          tl.fromTo(textTargets,
+            { x: direction * 16, opacity: 0 },
+            { x: 0, opacity: 1, duration: 0.34, stagger: 0.04, ease: 'power3.out', clearProps: 'transform,opacity' },
+            0
+          );
+        }
+
+        if (driveBtn) {
+          tl.fromTo(driveBtn,
+            { y: 12, scale: 0.96, opacity: 0 },
+            { y: 0, scale: 1, opacity: 1, duration: 0.38, ease: 'power3.out', clearProps: 'transform,opacity' },
+            0.02
+          );
+        }
 
         if (frame) {
           tl.fromTo(frame,
@@ -503,6 +514,17 @@
 
   document.documentElement.dataset.birthdayMotion = '';
   document.addEventListener('birthday:tabchange', onTabChange);
+  document.addEventListener('birthday:surpriseunlock', (event) => {
+    if (motion.matches) return;
+    gust = Math.max(gust, 0.45);
+    const pill = event?.detail?.pill;
+    if (!pill) return;
+    gsap.killTweensOf(pill);
+    gsap.fromTo(pill,
+      { scale: 0.72, y: 6, opacity: 0 },
+      { scale: 1, y: 0, opacity: 1, duration: 0.42, ease: 'back.out(2.1)', clearProps: 'transform,opacity' }
+    );
+  });
   motion.addEventListener('change', () => syncTab());
   onTabChange();
 })();
